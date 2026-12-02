@@ -36,11 +36,14 @@ jobs:
           npm ci --ignore-scripts
           npm test
           npm run build
+          notes="${{ steps.meta.outputs.notes }}"
+          title=$(head -n 1 "$notes" | sed 's/^# *//')
+          tail -n +2 "$notes" > release-body.md
           (cd dist && zip -qr "../FreeScript-${{ steps.meta.outputs.version }}-Web-App.zip" .)
           gh release create "${{ steps.meta.outputs.tag }}" \
             "FreeScript-${{ steps.meta.outputs.version }}-Web-App.zip" \
             --target "$GITHUB_SHA" \
-            --title "FreeScript ${{ steps.meta.outputs.version }} — iPhone & iPad" \
-            --notes-file "${{ steps.meta.outputs.notes }}"
+            --title "$title" \
+            --notes-file release-body.md
         env:
           GH_TOKEN: ${{ github.token }}
