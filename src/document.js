@@ -43,13 +43,25 @@ export function toFountain(doc) {
   });
   return output + '\n';
 }
+const SCENE = /^(?:\d+[A-Z]?\.?\s+)?((?:INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|INT|EXT|EST|I\s*\/\s*E)(?:\.|\s)\s*\S.*?)(?:\s+\d+[A-Z]?\.?)?$/i;
+const TRANSITION = /^(?:[A-Z ]+TO:|FADE IN:|FADE OUT[.:]?|FADE TO BLACK[.:]?|CUT TO BLACK[.:]?|SMASH CUT:?|MATCH CUT:?|DISSOLVE:?)$/;
+// A cue is a short all-caps name, optionally followed by extensions such as (V.O.) or (CONT'D).
+const isCueText = text => {
+  const name = text.replace(/^@/, '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\^$/, '').trim();
+  return /^[A-Z0-9][A-Z0-9 .'’\-]{0,29}$/.test(name) && /[A-Z]/.test(name) && name.split(/\s+/).length <= 4
+    && !/[.!?:,;]$/.test(name) && /^[A-Z0-9 ._'’()\-^]+$/.test(text) && !TRANSITION.test(text);
+};
 export function fromFountain(source, filename = 'Imported screenplay') {
   const doc = createDocument(filename.replace(/\.[^.]+$/, ''));
   doc.blocks = [];
-  const lines = source.replace(/\r\n?/g, '\n').split('\n');
+  const lines = source.replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n');
   const indentation = line => (line?.match(/^\s*/)?.[0] || '').replace(/\t/g, '    ').length;
-  const indentedCue = i => indentation(lines[i]) >= 2 && indentation(lines[i + 1]) > 0 && indentation(lines[i + 1]) < indentation(lines[i]) && /^[A-Z][A-Z0-9 ._'’()\-]{0,39}$/.test(lines[i].trim()) && !/[.!?:]$/.test(lines[i].trim());
+  const indentedCue = i => indentation(lines[i]) >= 2 && indentation(lines[i + 1]) > 0 && indentation(lines[i + 1]) < indentation(lines[i]) && isCueText(lines[i].trim());
   const hasIndentedCues = lines.some((_, i) => indentedCue(i));
+  const filled = lines.filter(line => line.trim());
+  const actionIndent = hasIndentedCues ? Math.min(...filled.map(indentation)) : 0;
+  // Text copied from web pages or apps often has no blank lines between elements.
+  const compact = !hasIndentedCues && lines.filter(line => !line.trim()).length < filled.length * 0.15;
   let index = 0;
   if (/^(title|author|credit|draft date|contact|copyright|source):/i.test(lines[0] || '')) {
     while (index < lines.length && lines[index].trim()) {
@@ -65,17 +77,24 @@ export function fromFountain(source, filename = 'Imported screenplay') {
     if (!text) { inDialogue = false; separated = true; continue; }
     // Ignore Fountain section, synopsis, note-only and page-break lines.
     if (/^(#|=|\[\[)/.test(text)) continue;
+    const next = lines[index + 1]?.trim();
     let type = 'action';
     let value = text;
-    if (/^\.(?!\.)/.test(text) || /^(INT\.?|EXT\.?|INT\.?\/EXT\.?|I\/E\.?|EST\.?)\s/i.test(text)) {
-      type = 'scene'; value = text.replace(/^\./, ''); inDialogue = false;
+    const scene = !text.startsWith('!') && !text.startsWith('@') && text.match(SCENE);
+    if (/^\.(?![.\s])/.test(text) || scene) {
+      type = 'scene'; value = scene ? scene[1].trim() : text.slice(1); inDialogue = false;
     } else if (text.startsWith('!')) { value = text.slice(1); inDialogue = false; }
-    else if (text.startsWith('>') || /TO:$/.test(text) || /^(?:FADE IN:|FADE OUT[.:]?|FADE TO BLACK[.:]?)$/i.test(text)) { type = 'transition'; value = text.replace(/^>\s*/, ''); inDialogue = false; }
-    else if (text.startsWith('@') || (/^[A-Z][A-Z0-9 ._'’()\-]{0,39}$/.test(text) && !/[.!?:]$/.test(text) && lines[index + 1]?.trim() && !/^(?:INT\.?|EXT\.?)\s/i.test(lines[index + 1].trim()) && (hasIndentedCues ? indentedCue(index) : separated))) {
+    else if (text.startsWith('>') && !text.endsWith('<')) { type = 'transition'; value = text.replace(/^>\s*/, ''); inDialogue = false; }
+    else if (TRANSITION.test(text)) { type = 'transition'; inDialogue = false; }
+    else if (text.startsWith('@') || (isCueText(text) && next && !SCENE.test(next) && !TRANSITION.test(next) && (hasIndentedCues ? indentedCue(index) : separated || compact))) {
       type = 'character'; value = text.replace(/^@/, ''); inDialogue = true;
-    } else if (inDialogue) { type = /^\(.*\)$/.test(text) ? 'parenthetical' : 'dialogue'; }
+    } else if (inDialogue && !(hasIndentedCues && indentation(lines[index]) <= actionIndent + 1)) {
+      type = /^\(.*\)$/.test(text) ? 'parenthetical' : 'dialogue';
+      // Without blank lines, a speech is one line, optionally with parentheticals.
+      if (compact && type === 'dialogue' && !/^\(.*\)$/.test(next || '')) inDialogue = false;
+    } else inDialogue = false;
     const previous = doc.blocks.at(-1);
-    if (!separated && previous?.type === type && ['action', 'dialogue'].includes(type)) previous.text += '\n' + value;
+    if (!separated && !compact && previous?.type === type && ['action', 'dialogue'].includes(type)) previous.text += '\n' + value;
     else doc.blocks.push(block(type, value));
     separated = false;
   }

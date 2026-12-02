@@ -46,3 +46,18 @@ test('uppercase pasted scripts distinguish action, wrapped dialogue and indented
   assert.deepEqual(imported.blocks.map(b => b.type), ['scene', 'action', 'character', 'dialogue', 'character', 'dialogue']);
   assert.equal(imported.blocks[3].text, 'REMEMBER WHEN WE WERE NEW AND WE\nJUST DID RAILINGS?');
 });
+
+test('formats pasted scripts that have no blank lines', () => {
+  const types = fromFountain('INT. KITCHEN - NIGHT\nMaria stirs a pot.\nMARIA\n(quietly)\nDinner is ready.\nJOHN (O.S.)\nComing!\nShe smiles.\nCUT TO:').blocks.map(b => b.type);
+  assert.deepEqual(types, ['scene', 'action', 'character', 'parenthetical', 'dialogue', 'character', 'dialogue', 'action', 'transition']);
+});
+
+test('recognizes numbered and unspaced scene headings', () => {
+  const blocks = fromFountain('1 INT. OFFICE - DAY 1\n\nBob sits.\n\nINT.KITCHEN-NIGHT\n\nMaria stirs.').blocks;
+  assert.deepEqual(blocks.map(b => [b.type, b.text]), [['scene', 'INT. OFFICE - DAY'], ['action', 'Bob sits.'], ['scene', 'INT.KITCHEN-NIGHT'], ['action', 'Maria stirs.']]);
+});
+
+test('ends indented dialogue when action resumes', () => {
+  const blocks = fromFountain('          Maria stirs a pot.\n                              MARIA\n                    Dinner is ready.\n          She smiles.').blocks;
+  assert.deepEqual(blocks.map(b => b.type), ['action', 'character', 'dialogue', 'action']);
+});

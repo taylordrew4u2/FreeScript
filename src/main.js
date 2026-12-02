@@ -3,6 +3,8 @@ import { TYPES, LABELS, block, createDocument, nextType, wordCount, estimatePage
 import { icon } from './icons.js';
 
 const STORAGE_KEY = 'freescript.library.v1';
+const SHORT_LABELS = { scene: 'Scene', action: 'Action', character: 'Character', dialogue: 'Dialogue', parenthetical: '(Paren)', transition: 'Transition' };
+const phone = window.matchMedia('(max-width: 650px), (pointer: coarse) and (max-height: 500px)');
 let docs, activeId, currentBlock, saveTimer, search = '';
 let storageAvailable = true;
 const histories = new Map();
@@ -38,6 +40,7 @@ document.querySelector('#app').innerHTML = `
       <div class="paper-scroll" id="paper-scroll"><div class="paper" id="paper"><div class="paper-running"><span id="paper-title"></span><span>1.</span></div><div id="editor" role="group" aria-label="Screenplay editor"></div><div class="paper-end"><span></span> YOUR NEXT SCENE IS WAITING <span></span></div></div></div>
       <footer class="editor-footer"><span><span class="status-dot"></span><span id="draft-status">First draft</span></span><div><span id="word-count"></span><span class="footer-dot">·</span><span id="page-count"></span><span class="footer-dot">·</span><span id="runtime"></span></div><span class="keyboard-hint"><kbd>Enter</kbd> next element <kbd>Tab</kbd> change format</span></footer>
     </section>
+    <nav id="format-bar" aria-label="Element type">${TYPES.map(t => `<button type="button" data-type="${t}">${SHORT_LABELS[t]}</button>`).join('')}</nav>
     <div class="under-editor"><span>US LETTER / COURIER</span><span>NO ACCOUNT. JUST WRITE.</span></div>
   </main>
   <button id="exit-focus" hidden>${icon('focus', 16)} Exit focus</button>
@@ -84,7 +87,7 @@ function renderDocument() {
   $('#rename').textContent = doc().title;
   $('#paper-title').textContent = doc().title;
   document.title = `${doc().title} — FreeScript`;
-  $('#block-type').value = doc().blocks[0].type;
+  showType(doc().blocks[0].type);
   updateStats(); renderScenes(); renderLibrary();
   $('#paper-scroll').scrollTop = 0;
 }
@@ -129,20 +132,24 @@ function focusBlock(id, end = true) {
   const range = document.createRange(); range.selectNodeContents(el); range.collapse(!end);
   const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
 }
+function showType(type) {
+  $('#block-type').value = type;
+  document.querySelectorAll('#format-bar [data-type]').forEach(button => button.setAttribute('aria-pressed', button.dataset.type === type));
+}
 function setType(type) {
   const b = doc().blocks.find(b => b.id === currentBlock);
   if (!b) return;
   b.type = type;
   const el = editor.querySelector(`[data-id="${b.id}"]`);
   el.className = `script-block ${type}`; el.dataset.placeholder = LABELS[type]; el.setAttribute('aria-label', LABELS[type]);
-  $('#block-type').value = type;
+  showType(type);
   changed();
 }
 editor.addEventListener('focusin', event => {
   const el = event.target.closest('.script-block');
   if (!el) return;
   currentBlock = el.dataset.id;
-  $('#block-type').value = doc().blocks.find(b => b.id === currentBlock).type;
+  showType(doc().blocks.find(b => b.id === currentBlock).type);
   renderScenes();
 });
 editor.addEventListener('input', event => {
@@ -194,7 +201,7 @@ editor.addEventListener('keydown', event => {
       caret.insertNode(document.createTextNode(b.text));
       previous.text += b.text;
       doc().blocks.splice(index, 1); el.remove(); currentBlock = previous.id;
-      $('#block-type').value = previous.type; changed();
+      showType(previous.type); changed();
       previousEl.focus();
     }
   }
@@ -225,6 +232,13 @@ editor.addEventListener('paste', event => {
   range.insertNode(node); range.setStartAfter(node); range.collapse(true); selection.removeAllRanges(); selection.addRange(range);
   el.dispatchEvent(new Event('input', { bubbles: true }));
 });
+// Phone format bar: keep the keyboard open while changing the element type.
+$('#format-bar').addEventListener('pointerdown', event => { if (event.target.closest('[data-type]')) event.preventDefault(); });
+$('#format-bar').addEventListener('click', event => {
+  const button = event.target.closest('[data-type]'); if (!button) return;
+  setType(button.dataset.type); focusBlock(currentBlock);
+  editor.querySelector(`[data-id="${currentBlock}"]`)?.scrollIntoView({ block: 'nearest' });
+});
 $('#block-type').addEventListener('change', event => { setType(event.target.value); focusBlock(currentBlock); });
 $('#scene-list').addEventListener('click', event => {
   const target = event.target.closest('[data-scene]');
@@ -243,7 +257,7 @@ $('#library').onclick = event => {
   if (event.target.closest('#import-library')) $('#file-input').click();
   if (remove) {
     const doomed = docs.find(d => d.id === remove.dataset.delete);
-    openModal(`<h2>Delete screenplay?</h2><p>“${escape(doomed.title)}” will be removed from this Mac. Export a backup first if you want to keep it.</p><div class="modal-actions"><button data-close>Keep screenplay</button><button id="confirm-delete" class="danger">Delete screenplay</button></div>`);
+    openModal(`<h2>Delete screenplay?</h2><p>“${escape(doomed.title)}” will be removed from ${window.freeScript ? 'this Mac' : 'this device'}. Export a backup first if you want to keep it.</p><div class="modal-actions"><button data-close>Keep screenplay</button><button id="confirm-delete" class="danger">Delete screenplay</button></div>`);
     $('#confirm-delete').onclick = () => { docs = docs.filter(d => d.id !== doomed.id); if (!docs.length) docs = [createDocument()]; if (activeId === doomed.id) activeId = docs[0].id; renderDocument(); persist(); closeModal(); toast('Screenplay deleted.'); };
   }
 };
@@ -312,14 +326,23 @@ function focusMode() {
 }
 $('#focus').onclick = focusMode; $('#exit-focus').onclick = focusMode;
 $('#mobile-menu').onclick = () => document.body.classList.toggle('show-sidebar');
+// On phones, tapping outside the open sidebar closes it.
+document.addEventListener('click', event => {
+  if (document.body.classList.contains('show-sidebar') && !event.target.closest('.sidebar, #mobile-menu, dialog')) document.body.classList.remove('show-sidebar');
+});
 let zoom = 100;
 $('#zoom').onclick = () => { zoom = zoom === 100 ? 115 : zoom === 115 ? 85 : 100; $('#zoom').innerHTML = `${zoom}% ${icon('down', 12)}`; $('#paper').style.zoom = zoom / 100; };
 function help() {
+  if (phone.matches) {
+    openModal(`<div class="modal-eyebrow">A LITTLE HELP</div><h2>Stay in the story.</h2><div class="phone-tips"><p><strong>Return</strong> starts the next element. After a character name comes dialogue, after dialogue comes action.</p><p><strong>Tap a format button</strong> at the bottom (Scene, Action, Character, Dialogue) to change the line you are on.</p><p><strong>Tap the menu</strong> to jump between scenes, switch screenplays, paste a script or import a file.</p><p><strong>Tap the title</strong> to rename your screenplay and set the author.</p><p><strong>Export</strong> saves a PDF, a Fountain file or a backup to Files or another app.</p></div><div class="help-note"><strong>Your words belong to you.</strong><p>Scripts save on this iPhone, inside this app. Export a backup now and then to keep an extra copy.</p></div><div class="modal-actions"><button class="primary" data-close>Back to writing</button></div>`);
+    return;
+  }
   openModal(`<div class="modal-eyebrow">A LITTLE HELP</div><h2>Stay in the story.</h2><p>FreeScript handles the formatting. You bring the words.</p><div class="shortcuts"><span>Next screenplay element</span><kbd>Enter</kbd><span>Change element type</span><kbd>Tab / Shift Tab</kbd><span>New line within an element</span><kbd>Shift Enter</kbd><span>New screenplay</span><kbd>⌘ N</kbd><span>Import screenplay</span><kbd>⌘ O</kbd><span>Export / save a backup</span><kbd>⌘ S</kbd><span>Export PDF</span><kbd>⌘ P</kbd><span>Focus mode</span><kbd>⌘ Shift F</kbd></div><div class="help-note"><strong>Your words belong to you.</strong><p>Scripts autosave on this Mac. Export backups regularly to keep an extra copy. FreeScript works offline, with no account or subscription.</p><p>Page counts are estimates. PDF export creates the final pagination. Paste a script or import a text-based PDF to keep editing. Scanned PDFs need text recognition first. Automatic formatting may need adjustments. Fountain import supports common screenplay elements; advanced Fountain markup is preserved as plain text or skipped for notes and sections.</p></div><div class="modal-actions"><button class="primary" data-close>Back to writing</button></div>`);
 }
 $('#help').onclick = help;
 let lastFocus;
 function openModal(html) {
+  document.body.classList.remove('show-sidebar');
   lastFocus = document.activeElement;
   $('#modal-content').innerHTML = `<button class="modal-close icon-button" data-close aria-label="Close dialog">${icon('close', 20)}</button>` + html;
   if (!$('#modal').open) $('#modal').showModal();
@@ -361,10 +384,18 @@ document.addEventListener('keydown', event => {
   const action = ({ n: 'new', o: 'open', s: 'save', p: 'pdf', '/': 'help' })[key] || (key === 'f' && event.shiftKey ? 'focus' : null);
   if (action) { event.preventDefault(); if (!event.repeat) menuAction(action); }
 });
+// Keep the app, and the format bar, above the iOS keyboard.
+if (window.visualViewport) {
+  const fit = () => {
+    document.documentElement.style.setProperty('--app-height', `${window.visualViewport.height}px`);
+    if (phone.matches && window.scrollY) window.scrollTo(0, 0);
+  };
+  window.visualViewport.addEventListener('resize', fit); window.visualViewport.addEventListener('scroll', fit); fit();
+}
 window.addEventListener('beforeunload', persist);
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 renderDocument(); persist();
-if (!window.freeScript) $('.private-note small').textContent = 'Saved in this browser. Always yours.';
+if (!window.freeScript) $('.private-note small').textContent = 'Saved on this device. Always yours.';
 if (!window.freeScript && 'serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
