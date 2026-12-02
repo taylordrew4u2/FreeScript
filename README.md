@@ -4,7 +4,7 @@
 
 **Your story. Your page.** Write your screenplay. Let FreeScript handle the formatting. A free, offline editor for Mac, with a quiet paper-and-ink workspace, simple keyboard controls, and local autosave.
 
-**[Download for Mac (.dmg)](https://github.com/taylordrew4u2/FreeScript/releases/download/v1.0.3/FreeScript-1.0.3-Mac-universal.dmg)** · **[Watch the demos](https://customtechbuilt4u.com/work/freescript/#project-promotion)** · **[ChatGPT & Claude setup](integrations/README.md)** · **[Brand & press kit](https://github.com/taylordrew4u2/FreeScript/releases/tag/brand-kit-v1)**
+**[Download for Mac (.dmg)](https://github.com/taylordrew4u2/FreeScript/releases/download/v1.0.3/FreeScript-1.0.3-Mac-universal.dmg)** · **[Open on iPhone](https://taylordrew4u2.github.io/FreeScript/)** · **[Watch the demos](https://customtechbuilt4u.com/work/freescript/#project-promotion)** · **[ChatGPT & Claude setup](integrations/README.md)** · **[Brand & press kit](https://github.com/taylordrew4u2/FreeScript/releases/tag/brand-kit-v1)**
 
 Free desktop software. No account or subscription required for the Mac editor. Your drafts autosave on your Mac.
 
@@ -48,6 +48,16 @@ The separate [hosted FreeScript companion](https://freescript-ai-companion.onren
 Use `https://freescript-ai-companion.onrender.com/mcp` as a custom MCP plugin/connector, with **No authentication**. An [optional local Claude Desktop extension](https://github.com/taylordrew4u2/FreeScript/releases/download/plugins-v0.1.0/FreeScript-Claude-0.1.0.mcpb) can work with Fountain files in a separately chosen folder.
 
 The hosted companion is online and stateless. Chat provider account requirements and the free host's limits apply; the service can take longer to respond after inactivity. Your Mac autosave library and the chat companion are separate: transfer drafts through import/export. **There is no automatic sync.** See [installation and privacy details](integrations/README.md).
+
+## Install on iPhone and iPad
+
+FreeScript also runs as an installable web app on iPhone and iPad (iOS 16.4 or later recommended).
+
+1. Open **[taylordrew4u2.github.io/FreeScript](https://taylordrew4u2.github.io/FreeScript/)** in **Safari**.
+2. Tap **Share** (the square with an arrow), then **Add to Home Screen**, then **Add**.
+3. Open FreeScript from your Home Screen. It launches full screen and works offline after the first visit.
+
+Drafts save on the device, in that Home Screen app only. They are separate from the Mac app and from Safari tabs, and deleting the Home Screen app deletes its drafts. Use **Export → FreeScript backup** to move a draft between devices, and export backups regularly. PDF export opens the iOS print sheet: pinch out on the preview, or choose **Save to Files**, to keep the PDF.
 
 ## Install on Mac
 
