@@ -312,6 +312,10 @@ function focusMode() {
 }
 $('#focus').onclick = focusMode; $('#exit-focus').onclick = focusMode;
 $('#mobile-menu').onclick = () => document.body.classList.toggle('show-sidebar');
+// On phones, tapping outside the open sidebar closes it.
+document.addEventListener('click', event => {
+  if (document.body.classList.contains('show-sidebar') && !event.target.closest('.sidebar, #mobile-menu, dialog')) document.body.classList.remove('show-sidebar');
+});
 let zoom = 100;
 $('#zoom').onclick = () => { zoom = zoom === 100 ? 115 : zoom === 115 ? 85 : 100; $('#zoom').innerHTML = `${zoom}% ${icon('down', 12)}`; $('#paper').style.zoom = zoom / 100; };
 function help() {
@@ -320,6 +324,7 @@ function help() {
 $('#help').onclick = help;
 let lastFocus;
 function openModal(html) {
+  document.body.classList.remove('show-sidebar');
   lastFocus = document.activeElement;
   $('#modal-content').innerHTML = `<button class="modal-close icon-button" data-close aria-label="Close dialog">${icon('close', 20)}</button>` + html;
   if (!$('#modal').open) $('#modal').showModal();
@@ -364,7 +369,7 @@ document.addEventListener('keydown', event => {
 window.addEventListener('beforeunload', persist);
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 renderDocument(); persist();
-if (!window.freeScript) $('.private-note small').textContent = 'Saved in this browser. Always yours.';
+if (!window.freeScript) $('.private-note small').textContent = 'Saved on this device. Always yours.';
 if (!window.freeScript && 'serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }

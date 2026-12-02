@@ -1,6 +1,6 @@
 // Offline support for the installed web app. Network first for pages so
 // updates arrive when online; cache first for hashed build assets.
-const CACHE = 'freescript-v1.0.4';
+const CACHE = 'freescript-v1.0.5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {

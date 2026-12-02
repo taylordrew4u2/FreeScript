@@ -62,3 +62,34 @@
 #paste-text { width: 100%; box-sizing: border-box; resize: vertical; padding: 12px; background: #faf7ef; color: #302c25; border: 1px solid #c9c1b3; border-radius: 6px; font: 13px/1.5 Courier, monospace; }
 @supports(height:100dvh){#app{height:100dvh}}
 @media(max-width:650px){#app{min-height:0}.main{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}.under-editor{padding-bottom:env(safe-area-inset-bottom);height:auto;min-height:42px}.sidebar{padding-top:max(31px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}.search-box input,dialog input{font-size:16px}}
+/* Phone layout: readable type and thumb-sized controls. */
+@media(max-width:650px){
+.writing-top,.under-editor,.paper-running,.paper-end{display:none}
+.topbar{height:auto;min-height:60px;padding:8px 10px;gap:8px}.breadcrumb{gap:4px}
+.icon-button,#mobile-menu{width:44px;height:44px}.icon-button svg{width:22px;height:22px}
+.title-button{font-size:17px;font-weight:600;max-width:calc(100vw - 190px);padding:10px 4px}
+.export-button{font-size:16px;padding:12px 16px;min-height:44px}
+.editor-shell,.focus-mode .editor-shell{width:100%;margin:0;border-radius:0;border-width:1px 0 0}
+.toolbar{height:auto;min-height:60px;padding:8px 10px}.format-group{flex:1}.format-group kbd,#zoom{display:none}
+.format-group select{width:100%;max-width:240px;min-height:44px;font-size:17px;font-weight:600;padding:0 12px;border:1px solid #d9d0c0;border-radius:10px;background:#fefcf4;color:#403a33}
+.toolbar-right{gap:4px}.toolbar-right .icon-button{width:44px}
+.paper-scroll{padding:0}.paper{border:0;box-shadow:none;min-height:100%;padding:22px 18px 60vh}
+.script-block{font-size:17px;line-height:1.5;margin-bottom:16px}
+.script-block.scene{margin-top:28px}.script-block.character{margin:22px 0 0 26%;width:74%}
+.script-block.dialogue{margin:0 6% 16px 12%;width:82%}.script-block.parenthetical{margin:0 10% 0 18%;width:72%}
+.editor-footer{font-size:13px;height:auto;min-height:44px;padding:6px 14px calc(6px + env(safe-area-inset-bottom))}.editor-footer>span:first-child{display:none}
+.sidebar{width:min(88vw,340px);padding-left:14px;padding-right:14px}
+.brand{font-size:26px;margin-bottom:28px}.workspace-label{font-size:12px}
+.project-switch strong{font-size:16px}.project-switch small{font-size:13px}
+.new-script{font-size:17px;min-height:48px;padding:0 13px}
+.scene-heading>span{font-size:13px}.scene-heading b{font-size:12px}
+.search-box{padding:10px 12px}.scene-item{padding:14px 10px;min-height:48px}
+.scene-number{font-size:14px}.scene-detail strong{font-size:14px}.scene-detail small{font-size:13px}
+.private-note{font-size:13px}.private-note small{font-size:12px}.help-button{font-size:16px;min-height:48px}.help-button span{display:none}
+.library-doc,.import-library{font-size:16px;min-height:48px}
+dialog{padding:28px 20px;width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}dialog h2{font-size:26px}dialog p,dialog label{font-size:15px}
+dialog textarea{width:100%;font-size:16px}
+.modal-actions{flex-wrap:wrap}.modal-actions button{font-size:16px;padding:12px 16px;min-height:44px}
+.export-options>button{padding:16px}.export-options strong{font-size:16px}.export-options small{font-size:13px}
+.shortcuts{font-size:15px}#toast{font-size:15px;bottom:calc(25px + env(safe-area-inset-bottom))}
+}
