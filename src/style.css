@@ -60,3 +60,5 @@
 }
 
 #paste-text { width: 100%; box-sizing: border-box; resize: vertical; padding: 12px; background: #faf7ef; color: #302c25; border: 1px solid #c9c1b3; border-radius: 6px; font: 13px/1.5 Courier, monospace; }
+@supports(height:100dvh){#app{height:100dvh}}
+@media(max-width:650px){#app{min-height:0}.main{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}.under-editor{padding-bottom:env(safe-area-inset-bottom);height:auto;min-height:42px}.sidebar{padding-top:max(31px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}.search-box input,dialog input{font-size:16px}}

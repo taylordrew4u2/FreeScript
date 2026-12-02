@@ -365,3 +365,6 @@ window.addEventListener('beforeunload', persist);
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 renderDocument(); persist();
 if (!window.freeScript) $('.private-note small').textContent = 'Saved in this browser. Always yours.';
+if (!window.freeScript && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
