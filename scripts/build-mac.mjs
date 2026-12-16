@@ -12,7 +12,7 @@ const signingArguments = signingIdentity ? [`--config.mac.identity=${signingIden
 // otherwise reappear during codesigning and invalidate the application bundle.
 const temporaryOutput = await mkdtemp(join(tmpdir(), 'freescript-build-'));
 try {
-  const child = spawn(process.execPath, [require.resolve('electron-builder/cli.js'), '--mac', 'dmg', '--universal', `--config.directories.output=${temporaryOutput}`, ...signingArguments], {
+  const child = spawn(process.execPath, [require.resolve('electron-builder/cli.js'), '--mac', 'dmg', '--universal', '--publish', 'never', `--config.directories.output=${temporaryOutput}`, ...signingArguments], {
     stdio: 'inherit', env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: signingIdentity ? 'true' : 'false' },
   });
   const code = await new Promise((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); });

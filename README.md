@@ -4,7 +4,7 @@
 
 **Your story. Your page.** Write your screenplay. Let FreeScript handle the formatting. A free, offline editor for Mac, with a quiet paper-and-ink workspace, simple keyboard controls, and local autosave.
 
-**[Download for Mac (.dmg)](https://github.com/taylordrew4u2/FreeScript/releases/download/v1.0.3/FreeScript-1.0.3-Mac-universal.dmg)** · **[Open on iPhone](https://taylordrew4u2.github.io/FreeScript/)** · **[Watch the demos](https://customtechbuilt4u.com/work/freescript/#project-promotion)** · **[ChatGPT & Claude setup](integrations/README.md)** · **[Brand & press kit](https://github.com/taylordrew4u2/FreeScript/releases/tag/brand-kit-v1)**
+**[Download for Mac (.dmg)](https://github.com/taylordrew4u2/FreeScript/releases/latest/download/FreeScript-Mac.dmg)** · **[Open on iPhone](https://taylordrew4u2.github.io/FreeScript/)** · **[Watch the demos](https://customtechbuilt4u.com/work/freescript/#project-promotion)** · **[ChatGPT & Claude setup](integrations/README.md)** · **[Brand & press kit](https://github.com/taylordrew4u2/FreeScript/releases/tag/brand-kit-v1)**
 
 Free desktop software. No account or subscription required for the Mac editor. Your drafts autosave on your Mac.
 
@@ -63,9 +63,9 @@ Drafts save on the device, in that Home Screen app only. They are separate from 
 
 Requires **macOS 13 Ventura or later**. The universal installer supports Apple Silicon and Intel; runtime testing was on Apple Silicon, with physical Intel testing pending.
 
-1. Open the [FreeScript DMG](https://github.com/taylordrew4u2/FreeScript/releases/download/v1.0.3/FreeScript-1.0.3-Mac-universal.dmg).
+1. Open the [FreeScript DMG](https://github.com/taylordrew4u2/FreeScript/releases/latest/download/FreeScript-Mac.dmg).
 2. Drag **FreeScript** into **Applications**, then open it.
-3. This release is **Developer ID signed, not notarized**. If macOS blocks it, review **System Settings → Privacy & Security** after attempting to open it, and only allow a copy you trust from this repository.
+3. The app is not notarized by Apple. The first time you open it, macOS may say it can't verify the developer: open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**. You only do this once.
 
 Scanned PDFs need OCR first. Imports are limited to 10 MB, and automatically inferred formatting should be reviewed. Advanced Fountain markup is not fully supported. The editor uses a continuous writing surface; page counts are estimates, while PDF export determines final pagination.
 
