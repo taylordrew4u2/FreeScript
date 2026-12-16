@@ -45,16 +45,22 @@ export function toFountain(doc) {
 }
 const SCENE = /^(?:\d+[A-Z]?\.?\s+)?((?:INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|INT|EXT|EST|I\s*\/\s*E)(?:\.|\s)\s*\S.*?)(?:\s+\d+[A-Z]?\.?)?$/i;
 const TRANSITION = /^(?:[A-Z ]+TO:|FADE IN:|FADE OUT[.:]?|FADE TO BLACK[.:]?|CUT TO BLACK[.:]?|SMASH CUT:?|MATCH CUT:?|DISSOLVE:?)$/;
+const ENDS_SENTENCE = /[.!?…:;"”'’)\]—–-]$/;
+// Page numbers, (MORE) and CONTINUED lines that PDFs repeat on every page.
+const PAGE_FURNITURE = /^(?:\d+[A-Z]?\.?|\(?MORE\)?|\(?CONTINUED\)?:?|CONTINUED:?\s*\(\d+\)|\(CONT'D\))$/i;
 // A cue is a short all-caps name, optionally followed by extensions such as (V.O.) or (CONT'D).
 const isCueText = text => {
   const name = text.replace(/^@/, '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\^$/, '').trim();
   return /^[A-Z0-9][A-Z0-9 .'’\-]{0,29}$/.test(name) && /[A-Z]/.test(name) && name.split(/\s+/).length <= 4
     && !/[.!?:,;]$/.test(name) && /^[A-Z0-9 ._'’()\-^]+$/.test(text) && !TRANSITION.test(text);
 };
+export function lineCount(source) {
+  return source.trim().split(/\r\n?|[\n\u2028\u2029\u0085\u000b\f]/).length;
+}
 export function fromFountain(source, filename = 'Imported screenplay') {
   const doc = createDocument(filename.replace(/\.[^.]+$/, ''));
   doc.blocks = [];
-  const lines = source.replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n');
+  const lines = source.replace(/\r\n?|[\u2028\u2029\u0085\u000b\f]/g, '\n').replace(/[\u00a0\u202f\u2007]/g, ' ').split('\n');
   const indentation = line => (line?.match(/^\s*/)?.[0] || '').replace(/\t/g, '    ').length;
   const indentedCue = i => indentation(lines[i]) >= 2 && indentation(lines[i + 1]) > 0 && indentation(lines[i + 1]) < indentation(lines[i]) && isCueText(lines[i].trim());
   const hasIndentedCues = lines.some((_, i) => indentedCue(i));
@@ -72,12 +78,19 @@ export function fromFountain(source, filename = 'Imported screenplay') {
   }
   let inDialogue = false;
   let separated = true;
+  let open = false; // the previous line wraps onto this one (PDF and web copies hard-wrap sentences)
   for (; index < lines.length; index++) {
     const text = lines[index].trim();
-    if (!text) { inDialogue = false; separated = true; continue; }
-    // Ignore Fountain section, synopsis, note-only and page-break lines.
-    if (/^(#|=|\[\[)/.test(text)) continue;
+    if (!text) { inDialogue = false; separated = true; open = false; continue; }
+    // Ignore Fountain section, synopsis, note-only and page-break lines, plus page furniture from PDFs.
+    if (/^(#|=|\[\[)/.test(text) || PAGE_FURNITURE.test(text)) continue;
     const next = lines[index + 1]?.trim();
+    const previous = doc.blocks.at(-1);
+    // A hard-wrapped line continues the sentence above it.
+    if (open && !separated && ['action', 'dialogue'].includes(previous?.type) && !SCENE.test(text) && !TRANSITION.test(text)
+      && !/^[.!@>(]/.test(text) && !(isCueText(text) && next && !/^[a-z]/.test(next))) {
+      previous.text += ' ' + text; open = !ENDS_SENTENCE.test(text); continue;
+    }
     let type = 'action';
     let value = text;
     const scene = !text.startsWith('!') && !text.startsWith('@') && text.match(SCENE);
@@ -93,9 +106,9 @@ export function fromFountain(source, filename = 'Imported screenplay') {
       // Without blank lines, a speech is one line, optionally with parentheticals.
       if (compact && type === 'dialogue' && !/^\(.*\)$/.test(next || '')) inDialogue = false;
     } else inDialogue = false;
-    const previous = doc.blocks.at(-1);
     if (!separated && !compact && previous?.type === type && ['action', 'dialogue'].includes(type)) previous.text += '\n' + value;
     else doc.blocks.push(block(type, value));
+    open = ['action', 'dialogue'].includes(type) && !ENDS_SENTENCE.test(value);
     separated = false;
   }
   if (!doc.blocks.length) doc.blocks = [block()];
