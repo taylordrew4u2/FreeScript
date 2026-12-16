@@ -19,6 +19,10 @@ export function icon(name, size = 20) {
     trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
     arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    back: '<path d="m15 5-7 7 7 7"/>',
+    up: '<path d="m6 15 6-6 6 6"/>',
+    pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
+    undo: '<path d="M9 7 4 12l5 5"/><path d="M4 12h11a5 5 0 0 1 0 10h-2"/>',
   };
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.file}</svg>`;
 }

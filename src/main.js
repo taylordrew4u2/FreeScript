@@ -3,7 +3,8 @@ import { TYPES, LABELS, block, createDocument, nextType, wordCount, estimatePage
 import { icon } from './icons.js';
 
 const STORAGE_KEY = 'freescript.library.v1';
-const SHORT_LABELS = { scene: 'Scene', action: 'Action', character: 'Character', dialogue: 'Dialogue', parenthetical: '(Paren)', transition: 'Transition' };
+const SHORT_LABELS = { scene: 'Scene', action: 'Action', character: 'Name', dialogue: 'Line', parenthetical: '(Paren)', transition: 'Transition' };
+const EXTRA_TYPES = ['parenthetical', 'transition'];
 const phone = window.matchMedia('(max-width: 650px), (pointer: coarse) and (max-height: 500px)');
 let docs, activeId, currentBlock, saveTimer, search = '';
 let storageAvailable = true;
@@ -34,13 +35,18 @@ document.querySelector('#app').innerHTML = `
     <div class="sidebar-bottom"><div class="private-note"><span class="status-dot"></span><span>Just you and your story.<small>Saved on this Mac. Always yours.</small></span></div><button id="help" class="help-button">${icon('help', 18)} A little help <span>⌘ /</span></button></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div class="breadcrumb">${btn('mobile-menu', 'Toggle sidebar', 'menu', 'icon-button')}<span>My workspace</span>${icon('chevron', 13)}<button id="rename" class="title-button"></button><span class="draft-badge">DRAFT</span></div><div class="top-actions"><span id="save-status" role="status">${icon('check', 14)} All changes saved</span><button id="export" class="export-button">${icon('download', 16)} Export ${icon('down', 13)}</button></div></header>
+    <header class="topbar"><div class="breadcrumb">${btn('mobile-menu', 'Toggle sidebar', 'menu', 'icon-button')}${btn('back-scenes', 'Back to scenes', 'back', 'icon-button phone-only')}<span>My workspace</span>${icon('chevron', 13)}<button id="rename" class="title-button"></button><span class="draft-badge">DRAFT</span></div><div class="top-actions">${btn('phone-undo', 'Undo', 'undo', 'icon-button phone-only')}<span id="save-status" role="status">${icon('check', 14)} All changes saved</span><button id="export" class="export-button">${icon('download', 16)} Export ${icon('down', 13)}</button></div></header>
     <section class="writing-top"><div><div class="eyebrow">FREESCRIPT / THE WRITING ROOM</div><h1>FADE IN.</h1><p>A page. A few words. A story.</p></div><span class="writing-tag">${icon('typewriter', 22)} OFFLINE. ON THE PAGE.</span></section>
     <section class="editor-shell" aria-label="Screenplay workspace"><div class="toolbar"><div class="format-group"><span class="toolbar-label">FORMAT</span><select id="block-type" aria-label="Element type">${TYPES.map(t => `<option value="${t}">${LABELS[t]}</option>`).join('')}</select><kbd>Tab</kbd></div><div class="toolbar-right"><span class="paper-size">US Letter</span><span class="toolbar-separator"></span>${btn('title-page', 'Edit title page', 'file', 'icon-button')}${btn('focus', 'Toggle focus mode', 'focus', 'icon-button')}<button id="zoom" title="Change zoom" class="zoom-button">100% ${icon('down', 12)}</button></div></div>
       <div class="paper-scroll" id="paper-scroll"><div class="paper" id="paper"><div class="paper-running"><span id="paper-title"></span><span>1.</span></div><div id="editor" role="group" aria-label="Screenplay editor"></div><div class="paper-end"><span></span> YOUR NEXT SCENE IS WAITING <span></span></div></div></div>
       <footer class="editor-footer"><span><span class="status-dot"></span><span id="draft-status">First draft</span></span><div><span id="word-count"></span><span class="footer-dot">·</span><span id="page-count"></span><span class="footer-dot">·</span><span id="runtime"></span></div><span class="keyboard-hint"><kbd>Enter</kbd> next element <kbd>Tab</kbd> change format</span></footer>
     </section>
-    <nav id="format-bar" aria-label="Element type">${TYPES.map(t => `<button type="button" data-type="${t}">${SHORT_LABELS[t]}</button>`).join('')}</nav>
+    <section id="phone-scenes" aria-label="Scenes">
+      <header class="phone-scenes-head"><div class="phone-scenes-row"><button id="phone-library" class="phone-link">${icon('menu', 20)} Library</button>${btn('phone-add-scene', 'Add scene', 'plus', 'phone-add')}</div><h1 id="phone-title"></h1><p id="phone-stats"></p></header>
+      <div id="phone-scene-list" class="phone-scene-list"></div>
+    </section>
+    <nav id="format-bar" aria-label="Element type">${TYPES.map(t => `<button type="button" data-type="${t}" class="${EXTRA_TYPES.includes(t) ? 'extra' : ''}">${SHORT_LABELS[t]}</button>`).join('')}<button type="button" id="format-more" class="format-more" aria-label="More formats" aria-expanded="false">${icon('up', 20)}</button></nav>
+    <nav id="tab-bar" aria-label="Sections"><button type="button" data-tab="scenes">${icon('scenes', 22)}<span>Scenes</span></button><button type="button" data-tab="write">${icon('pen', 22)}<span>Write</span></button><button type="button" data-tab="export">${icon('download', 22)}<span>Export</span></button></nav>
     <div class="under-editor"><span>US LETTER / COURIER</span><span>NO ACCOUNT. JUST WRITE.</span></div>
   </main>
   <button id="exit-focus" hidden>${icon('focus', 16)} Exit focus</button>
@@ -115,7 +121,27 @@ function renderScenes() {
   $('#scene-count').textContent = scenes.length;
   let currentScene;
   for (const b of doc().blocks) { if (b.type === 'scene') currentScene = b.id; if (b.id === currentBlock) break; }
+  if (phone.matches) renderPhoneScenes();
   $('#scene-list').innerHTML = scenes.map((b, i) => ({ b, i })).filter(({ b }) => b.text.toLowerCase().includes(search)).map(({ b, i }) => `<button class="scene-item ${b.id === currentScene ? 'active' : ''}" data-scene="${b.id}" ${b.id === currentScene ? 'aria-current="true"' : ''}><span class="scene-number">${String(i + 1).padStart(2, '0')}</span><span class="scene-detail"><strong>${escape(b.text || 'Untitled scene')}</strong><small>${escape(sceneSummary(b.id))}</small></span><span class="scene-indicator"></span></button>`).join('') || '<p class="empty-scenes">No scenes found. Add a scene heading to get started.</p>';
+}
+function renderPhoneScenes() {
+  const blocks = doc().blocks;
+  const scenes = blocks.map((b, index) => ({ b, index })).filter(({ b }) => b.type === 'scene');
+  let currentScene;
+  for (const b of blocks) { if (b.type === 'scene') currentScene = b.id; if (b.id === currentBlock) break; }
+  const pages = estimatePages(doc());
+  $('#phone-title').textContent = doc().title;
+  $('#phone-stats').textContent = `${scenes.length} ${scenes.length === 1 ? 'scene' : 'scenes'} · ~${pages} ${pages === 1 ? 'page' : 'pages'} · ${storageAvailable ? 'Saved' : 'Not saved'}`;
+  $('#phone-scene-list').innerHTML = scenes.map(({ b, index }, i) => {
+    const page = index ? estimatePages({ blocks: blocks.slice(0, index) }) : 1;
+    const current = b.id === currentScene;
+    return `<button class="phone-scene${current ? ' current' : ''}" data-scene="${b.id}"${current ? ' aria-current="true"' : ''}><span class="phone-scene-meta"><span>Scene ${i + 1}${current ? ' · last edited' : ''}</span><span>p. ${page}</span></span><strong>${escape(b.text || 'Untitled scene')}</strong><small>${escape(sceneSummary(b.id))}</small></button>`;
+  }).join('') || '<p class="phone-empty">No scenes yet. Tap <strong>+</strong> to add your first scene heading.</p>';
+}
+function showView(view) {
+  document.body.classList.toggle('phone-scenes', view === 'scenes');
+  document.querySelectorAll('#tab-bar [data-tab]').forEach(tab => tab.setAttribute('aria-current', tab.dataset.tab === view ? 'page' : 'false'));
+  if (view === 'scenes') { document.activeElement?.blur?.(); renderPhoneScenes(); }
 }
 function sceneSummary(id) {
   const index = doc().blocks.findIndex(b => b.id === id);
@@ -135,6 +161,7 @@ function focusBlock(id, end = true) {
 function showType(type) {
   $('#block-type').value = type;
   document.querySelectorAll('#format-bar [data-type]').forEach(button => button.setAttribute('aria-pressed', button.dataset.type === type));
+  setFormatMore(EXTRA_TYPES.includes(type));
 }
 function setType(type) {
   const b = doc().blocks.find(b => b.id === currentBlock);
@@ -148,6 +175,7 @@ function setType(type) {
 editor.addEventListener('focusin', event => {
   const el = event.target.closest('.script-block');
   if (!el) return;
+  if (document.body.classList.contains('phone-scenes')) showView('write');
   currentBlock = el.dataset.id;
   showType(doc().blocks.find(b => b.id === currentBlock).type);
   renderScenes();
@@ -241,7 +269,25 @@ editor.addEventListener('paste', event => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 });
 // Phone format bar: keep the keyboard open while changing the element type.
-$('#format-bar').addEventListener('pointerdown', event => { if (event.target.closest('[data-type]')) event.preventDefault(); });
+$('#format-bar').addEventListener('pointerdown', event => { if (event.target.closest('button')) event.preventDefault(); });
+function setFormatMore(open) { $('#format-bar').classList.toggle('show-extra', open); $('#format-more').setAttribute('aria-expanded', open); }
+$('#format-more').addEventListener('click', () => setFormatMore(!$('#format-bar').classList.contains('show-extra')));
+// Phone: scene list, writing view and export, as tabs.
+$('#tab-bar').addEventListener('click', event => {
+  const tab = event.target.closest('[data-tab]')?.dataset.tab; if (!tab) return;
+  if (tab === 'export') { exportDialog(); return; }
+  showView(tab);
+  if (tab === 'write') focusBlock(currentBlock);
+});
+$('#phone-scene-list').addEventListener('click', event => {
+  const target = event.target.closest('[data-scene]'); if (!target) return;
+  showView('write'); focusBlock(target.dataset.scene, false);
+  editor.querySelector(`[data-id="${target.dataset.scene}"]`)?.scrollIntoView({ block: 'start' });
+});
+$('#back-scenes').onclick = () => showView('scenes');
+$('#phone-undo').onclick = () => { const focused = currentBlock; focusBlock(focused); menuAction('undo'); };
+$('#phone-library').onclick = event => { event.stopPropagation(); document.body.classList.add('show-sidebar'); };
+$('#phone-add-scene').onclick = () => { showView('write'); $('#add-scene').click(); };
 $('#format-bar').addEventListener('click', event => {
   const button = event.target.closest('[data-type]'); if (!button) return;
   setType(button.dataset.type); focusBlock(currentBlock);
@@ -250,7 +296,7 @@ $('#format-bar').addEventListener('click', event => {
 $('#block-type').addEventListener('change', event => { setType(event.target.value); focusBlock(currentBlock); });
 $('#scene-list').addEventListener('click', event => {
   const target = event.target.closest('[data-scene]');
-  if (target) { focusBlock(target.dataset.scene, false); editor.querySelector(`[data-id="${target.dataset.scene}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); document.body.classList.remove('show-sidebar'); }
+  if (target) { focusBlock(target.dataset.scene, false); editor.querySelector(`[data-id="${target.dataset.scene}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); document.body.classList.remove('show-sidebar'); showView('write'); }
 });
 $('#scene-search').addEventListener('input', event => { search = event.target.value.toLowerCase(); renderScenes(); });
 $('#add-scene').onclick = () => {
@@ -261,7 +307,7 @@ $('#library-toggle').onclick = () => { $('#library').hidden = !$('#library').hid
 $('#library').onclick = event => {
   const target = event.target.closest('[data-doc]');
   const remove = event.target.closest('[data-delete]');
-  if (target) { persist(); activeId = target.dataset.doc; search = ''; $('#scene-search').value = ''; renderDocument(); persist(); $('#library').hidden = true; $('#library-toggle').setAttribute('aria-expanded', 'false'); }
+  if (target) { persist(); activeId = target.dataset.doc; search = ''; $('#scene-search').value = ''; renderDocument(); persist(); $('#library').hidden = true; if (phone.matches) { document.body.classList.remove('show-sidebar'); showView('scenes'); } $('#library-toggle').setAttribute('aria-expanded', 'false'); }
   if (event.target.closest('#import-library')) $('#file-input').click();
   if (remove) {
     const doomed = docs.find(d => d.id === remove.dataset.delete);
@@ -342,7 +388,7 @@ let zoom = 100;
 $('#zoom').onclick = () => { zoom = zoom === 100 ? 115 : zoom === 115 ? 85 : 100; $('#zoom').innerHTML = `${zoom}% ${icon('down', 12)}`; $('#paper').style.zoom = zoom / 100; };
 function help() {
   if (phone.matches) {
-    openModal(`<div class="modal-eyebrow">A LITTLE HELP</div><h2>Stay in the story.</h2><div class="phone-tips"><p><strong>Return</strong> starts the next element. After a character name comes dialogue, after dialogue comes action.</p><p><strong>Tap a format button</strong> at the bottom (Scene, Action, Character, Dialogue) to change the line you are on.</p><p><strong>Tap the menu</strong> to jump between scenes, switch screenplays, paste a script or import a file.</p><p><strong>Tap the title</strong> to rename your screenplay and set the author.</p><p><strong>Export</strong> saves a PDF, a Fountain file or a backup to Files or another app.</p></div><div class="help-note"><strong>Your words belong to you.</strong><p>Scripts save on this iPhone, inside this app. Export a backup now and then to keep an extra copy.</p></div><div class="modal-actions"><button class="primary" data-close>Back to writing</button></div>`);
+    openModal(`<div class="modal-eyebrow">A LITTLE HELP</div><h2>Stay in the story.</h2><div class="phone-tips"><p><strong>Return</strong> starts the next element. After a character name comes dialogue, after dialogue comes action.</p><p><strong>Scenes</strong> shows every scene as a card. Tap one to start writing there.</p><p><strong>Tap a format button</strong> (Scene, Action, Name, Line) to change the line you are on. The arrow shows Paren and Transition.</p><p><strong>Library</strong> on the Scenes tab switches screenplays, pastes a script or imports a file.</p><p><strong>Tap the title</strong> to rename your screenplay and set the author.</p><p><strong>Export</strong> saves a PDF, a Fountain file or a backup to Files or another app.</p></div><div class="help-note"><strong>Your words belong to you.</strong><p>Scripts save on this iPhone, inside this app. Export a backup now and then to keep an extra copy.</p></div><div class="modal-actions"><button class="primary" data-close>Back to writing</button></div>`);
     return;
   }
   openModal(`<div class="modal-eyebrow">A LITTLE HELP</div><h2>Stay in the story.</h2><p>FreeScript handles the formatting. You bring the words.</p><div class="shortcuts"><span>Next screenplay element</span><kbd>Enter</kbd><span>Change element type</span><kbd>Tab / Shift Tab</kbd><span>New line within an element</span><kbd>Shift Enter</kbd><span>New screenplay</span><kbd>⌘ N</kbd><span>Import screenplay</span><kbd>⌘ O</kbd><span>Export / save a backup</span><kbd>⌘ S</kbd><span>Export PDF</span><kbd>⌘ P</kbd><span>Focus mode</span><kbd>⌘ Shift F</kbd></div><div class="help-note"><strong>Your words belong to you.</strong><p>Scripts autosave on this Mac. Export backups regularly to keep an extra copy. FreeScript works offline, with no account or subscription.</p><p>Page counts are estimates. PDF export creates the final pagination. Paste a script or import a text-based PDF to keep editing. Scanned PDFs need text recognition first. Automatic formatting may need adjustments. Fountain import supports common screenplay elements; advanced Fountain markup is preserved as plain text or skipped for notes and sections.</p></div><div class="modal-actions"><button class="primary" data-close>Back to writing</button></div>`);
@@ -403,6 +449,7 @@ if (window.visualViewport) {
 window.addEventListener('beforeunload', persist);
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 renderDocument(); persist();
+showView(phone.matches ? 'scenes' : 'write');
 if (!window.freeScript) $('.private-note small').textContent = 'Saved on this device. Always yours.';
 if (!window.freeScript && 'serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
