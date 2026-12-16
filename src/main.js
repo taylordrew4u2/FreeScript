@@ -1,5 +1,5 @@
 import './style.css';
-import { TYPES, LABELS, block, createDocument, nextType, wordCount, estimatePages, toFountain, fromFountain, validateDocument } from './document.js';
+import { TYPES, LABELS, block, createDocument, nextType, wordCount, estimatePages, toFountain, fromFountain, lineCount, validateDocument } from './document.js';
 import { icon } from './icons.js';
 
 const STORAGE_KEY = 'freescript.library.v1';
@@ -208,7 +208,8 @@ editor.addEventListener('keydown', event => {
 });
 // Keep selection inside one screenplay element so formatting remains predictable.
 editor.addEventListener('paste', event => {
-  const el = event.target.closest('.script-block');
+  const target = event.target.nodeType === Node.TEXT_NODE ? event.target.parentElement : event.target;
+  const el = target?.closest?.('.script-block');
   if (!el) return;
   event.preventDefault();
   const selection = window.getSelection();
@@ -216,7 +217,7 @@ editor.addEventListener('paste', event => {
   const range = selection.getRangeAt(0);
   if (!el.contains(range.startContainer) || !el.contains(range.endContainer)) { toast('Paste into one screenplay element at a time.'); return; }
   const source = event.clipboardData.getData('text/plain');
-  if (/\n/.test(source.trim())) {
+  if (lineCount(source) > 1) {
     const parsed = fromFountain(source);
     const before = range.cloneRange(); before.selectNodeContents(el); before.setEnd(range.startContainer, range.startOffset);
     const after = range.cloneRange(); after.selectNodeContents(el); after.setStart(range.endContainer, range.endOffset);
@@ -226,6 +227,13 @@ editor.addEventListener('paste', event => {
     doc().blocks.splice(doc().blocks.indexOf(original), 1, ...inserted);
     renderDocument(); focusBlock(parsed.blocks.at(-1).id); changed(); histories.get(activeId).lastEdit = 0;
     toast('Pasted script formatted. Keep writing, or use ⌘ Z to undo.'); return;
+  }
+  // A single pasted line into an empty element takes the format it reads as (scene heading, transition).
+  const single = fromFountain(source.trim()).blocks[0];
+  if (!el.textContent.trim() && single && ['scene', 'transition'].includes(single.type)) {
+    el.textContent = single.text; currentBlock = el.dataset.id; setType(single.type);
+    range.selectNodeContents(el); range.collapse(false); selection.removeAllRanges(); selection.addRange(range);
+    el.dispatchEvent(new Event('input', { bubbles: true })); return;
   }
   range.deleteContents();
   const node = document.createTextNode(source);

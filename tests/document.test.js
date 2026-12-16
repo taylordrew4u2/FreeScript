@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { block, createDocument, fromFountain, toFountain, validateDocument, nextType, wordCount, estimatePages } from '../src/document.js';
+import { block, createDocument, fromFountain, lineCount, toFountain, validateDocument, nextType, wordCount, estimatePages } from '../src/document.js';
 
 test('Fountain export and import preserve all supported element types and dialogue grouping', () => {
   const original = createDocument('A small story');
@@ -44,7 +44,7 @@ test('formats pasted indented dialogue and transitions without blank separators'
 test('uppercase pasted scripts distinguish action, wrapped dialogue and indented cues', () => {
   const imported = fromFountain('INT. VAN - DAY\n\nA LONG BEAT.\nSHE LOOKS OUTSIDE.\n\n                      NANCY\n          REMEMBER WHEN WE WERE NEW AND WE\n          JUST DID RAILINGS?\n\n                      DAN\n          YEP.');
   assert.deepEqual(imported.blocks.map(b => b.type), ['scene', 'action', 'character', 'dialogue', 'character', 'dialogue']);
-  assert.equal(imported.blocks[3].text, 'REMEMBER WHEN WE WERE NEW AND WE\nJUST DID RAILINGS?');
+  assert.equal(imported.blocks[3].text, 'REMEMBER WHEN WE WERE NEW AND WE JUST DID RAILINGS?');
 });
 
 test('formats pasted scripts that have no blank lines', () => {
@@ -60,4 +60,18 @@ test('recognizes numbered and unspaced scene headings', () => {
 test('ends indented dialogue when action resumes', () => {
   const blocks = fromFountain('          Maria stirs a pot.\n                              MARIA\n                    Dinner is ready.\n          She smiles.').blocks;
   assert.deepEqual(blocks.map(b => b.type), ['action', 'character', 'dialogue', 'action']);
+});
+
+test('joins hard-wrapped lines copied from a PDF and drops page numbers', () => {
+  const blocks = fromFountain("INT. LAUNDROMAT - NIGHT\nMaya feeds quarters into a\ndryer that has eaten too many.\nMAYA\n(to the dryer)\nOne more spin. That's all I'm\nasking. Please.\nThe dryer stops.\n2.\n(CONTINUED)\nCUT TO:").blocks;
+  assert.deepEqual(blocks.map(b => [b.type, b.text]), [
+    ['scene', 'INT. LAUNDROMAT - NIGHT'], ['action', 'Maya feeds quarters into a dryer that has eaten too many.'],
+    ['character', 'MAYA'], ['parenthetical', '(to the dryer)'], ['dialogue', "One more spin. That's all I'm asking. Please."],
+    ['action', 'The dryer stops.'], ['transition', 'CUT TO:']]);
+});
+
+test('treats iPhone line separators as line breaks', () => {
+  const types = fromFountain('INT. HOUSE - DAY\u2028Bob sits.\u2028BOB\u2028Hi there.').blocks.map(b => b.type);
+  assert.deepEqual(types, ['scene', 'action', 'character', 'dialogue']);
+  assert.equal(lineCount('A\u2028B'), 2);
 });
