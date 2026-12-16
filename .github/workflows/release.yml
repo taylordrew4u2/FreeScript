@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - id: meta
@@ -33,17 +33,21 @@ jobs:
           cache: npm
       - if: steps.meta.outputs.create == 'true'
         run: |
-          npm ci --ignore-scripts
+          npm ci
           npm test
           npm run build
           notes="${{ steps.meta.outputs.notes }}"
           title=$(head -n 1 "$notes" | sed 's/^# *//')
           tail -n +2 "$notes" > release-body.md
-          (cd dist && zip -qr "../FreeScript-${{ steps.meta.outputs.version }}-Web-App.zip" .)
+          (cd dist && zip -qr "../FreeScript-iPhone-Web-App.zip" .)
+          npm run dist:mac
+          cp release/*.dmg FreeScript-Mac.dmg
           gh release create "${{ steps.meta.outputs.tag }}" \
-            "FreeScript-${{ steps.meta.outputs.version }}-Web-App.zip" \
+            FreeScript-Mac.dmg \
+            FreeScript-iPhone-Web-App.zip \
             --target "$GITHUB_SHA" \
             --title "$title" \
-            --notes-file release-body.md
+            --notes-file release-body.md \
+            --latest
         env:
           GH_TOKEN: ${{ github.token }}
