@@ -208,3 +208,89 @@ dialog input,dialog textarea,#paste-text{background:#16181d;color:#e8e4dc;border
 .help-note{background:#22252c}
 #toast{background:#f2b45a;color:#16181d}
 }
+/* Native app shell for phones: system font for chrome, sheets, press feedback and motion. */
+@media (max-width:650px),(pointer:coarse) and (max-height:500px){
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#editor,.script-block,input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+.phone-scene-list,.paper-scroll,.sidebar,dialog{overscroll-behavior:contain}
+.sidebar,dialog,#tab-bar,#format-bar,.topbar,.phone-scenes-head,#toast,.phone-scene-meta,.phone-scene small{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",system-ui,sans-serif}
+button{transition:transform .12s ease,opacity .12s ease,background-color .15s ease}
+button:active{transform:scale(.97);opacity:.72}
+#format-bar button:active,#tab-bar button:active{transform:none;opacity:.55}
+
+/* Writing view: the page fills the screen instead of sitting on a card. */
+.topbar{border-bottom:1px solid #00000010;background:#eee8dc}
+.title-button{font:600 17px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,system-ui,sans-serif!important;letter-spacing:-.2px;color:#342f29}
+.breadcrumb>span,.breadcrumb>svg,.draft-badge{display:none!important}
+.editor-shell{width:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fbf8f2!important;margin:0!important}
+.paper-scroll{padding:6px 0 24px!important;background:#fbf8f2}
+.paper{margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;width:100%!important;min-height:0!important;padding:14px 20px 40vh!important}
+.paper-running,.paper-end{display:none!important}
+
+/* Scene cards. */
+.phone-scene small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.phone-scene{border:0;box-shadow:0 1px 2px #342f291f,0 0 0 1px #342f290a}
+.phone-scenes-head h1{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,system-ui,sans-serif;font-size:34px;letter-spacing:-.6px}
+
+/* Screen transitions. */
+@keyframes fs-push{from{transform:translateX(28%);opacity:0}to{transform:none;opacity:1}}
+@keyframes fs-pop{from{transform:translateX(-18%);opacity:0}to{transform:none;opacity:1}}
+body[data-enter="write"] .main>.topbar,body[data-enter="write"] .editor-shell{animation:fs-push .28s cubic-bezier(.2,.8,.2,1)}
+body[data-enter="scenes"] #phone-scenes{animation:fs-pop .28s cubic-bezier(.2,.8,.2,1)}
+
+/* Library: full-screen sheet with a native list. */
+.sidebar{display:flex!important;position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;z-index:20!important;padding:max(12px,var(--safe-area-inset-top, env(safe-area-inset-top))) 0 max(20px,var(--safe-area-inset-bottom, env(safe-area-inset-bottom)))!important;background:#eee8dc!important;border:0!important;box-shadow:none!important;transform:translateY(100%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s linear .32s}
+.show-sidebar .sidebar{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.show-sidebar .main::after{display:none}
+.sidebar .brand,.sidebar .workspace-label,.sidebar .project-switch,.sidebar .sidebar-divider,.sidebar .scene-heading,.sidebar .search-box,.sidebar #scene-list,.sidebar .private-note,.sidebar .import-library{display:none!important}
+.sheet-head{display:flex!important;align-items:center;justify-content:space-between;padding:6px 20px 10px}
+.sheet-head h2{margin:0;font:700 34px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,system-ui,sans-serif;letter-spacing:-.6px;color:#342f29}
+.sheet-done{min-height:44px;padding:0 4px 0 16px;font:600 17px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;color:#342f29}
+.sidebar #library,.sidebar #library[hidden]{display:block!important;margin:8px 16px 0;padding:0;max-height:none;overflow:visible;background:#fbf8f2;border:0;border-radius:12px}
+.library-row{min-height:52px;border-bottom:1px solid #342f2914}.library-row:last-child{border-bottom:0}
+.library-doc{font:400 17px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif!important;padding:14px 16px!important;gap:12px!important;color:#342f29!important}
+.library-doc.selected{font-weight:600!important}
+.library-doc.selected::after{content:"✓";margin-left:auto;color:#342f29;font-weight:700}
+.library-doc svg{width:20px;height:20px;color:#8a8175}
+.delete-doc{width:48px!important;height:48px!important;color:#a3463e!important}
+.sidebar .new-script{margin:0 16px;padding:0 16px!important;min-height:52px;background:#fbf8f2;color:#342f29!important;font:400 17px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif!important;border-bottom:1px solid #342f2914;display:flex;align-items:center;gap:12px}
+.sidebar #new-script{margin-top:28px;border-radius:12px 12px 0 0}
+.sidebar #import-script{border-radius:0 0 12px 12px;border-bottom:0}
+.sidebar-bottom{margin:28px 16px 0!important;padding:0!important}
+.help-button{border:0!important;background:#fbf8f2;border-radius:12px;min-height:52px;padding:0 16px!important;font:400 17px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif!important;color:#342f29!important}
+.help-button span{display:none}
+
+/* Dialogs: bottom sheets. */
+dialog{font-size:17px}
+dialog[open]{animation:fs-sheet .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes fs-sheet{from{transform:translateY(100%)}to{transform:none}}
+dialog::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#342f2933;margin:-14px auto 14px}
+.modal-eyebrow{display:none}
+dialog h2{font:700 24px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,system-ui,sans-serif!important;letter-spacing:-.4px!important;margin:0 40px 8px 0}
+dialog p,dialog label,.phone-tips p{font-family:inherit}
+.modal-close{width:36px!important;height:36px!important;border-radius:18px!important;background:#342f2912!important;top:22px!important;right:16px!important}
+.export-options{gap:0;border-radius:12px;overflow:hidden;background:#fbf8f2}
+.export-options>button{border:0!important;border-radius:0!important;border-bottom:1px solid #342f2914!important;background:transparent!important;min-height:64px;padding:12px 16px!important}
+.export-options>button:last-child{border-bottom:0!important}
+.export-options strong{font-size:17px!important;font-weight:600!important}
+.export-options small{font-size:14px!important;margin-top:3px!important}
+.modal-actions{flex-direction:column-reverse;align-items:stretch;gap:10px}
+.modal-actions button{justify-content:center;min-height:50px;border-radius:12px!important;font:600 17px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif!important}
+dialog input,dialog textarea{font-family:-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;font-size:17px}
+#paste-text{font-family:"Courier New",Courier,monospace;font-size:15px}
+#toast{border-radius:24px;font-weight:500}
+}
+@media ((max-width:650px) or ((pointer:coarse) and (max-height:500px))) and (prefers-color-scheme:dark){
+.topbar{background:#16181d;border-color:#ffffff14}
+.title-button{color:#e8e4dc}
+.editor-shell,.paper-scroll{background:#1f2228!important}
+.sidebar{background:#16181d!important}
+.sheet-head h2,.sheet-done,.library-doc,.library-doc.selected::after,.sidebar .new-script,.help-button{color:#e8e4dc!important}
+.sidebar #library,.sidebar .new-script,.help-button,.export-options{background:#22252c!important}
+.library-row,.sidebar .new-script,.export-options>button{border-color:#ffffff12!important}
+dialog::before{background:#ffffff33}
+.modal-close{background:#ffffff14!important}
+.phone-scene{box-shadow:none}
+}
