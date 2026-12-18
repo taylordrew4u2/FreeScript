@@ -1,49 +1,110 @@
 name: Publish release
 
-# Creates a GitHub release for the package.json version when a matching
-# notes file exists in .github/releases/ and that release does not exist yet.
+# Builds the Mac, Windows and Android apps. On main, when a notes file exists
+# in .github/releases/ for the package.json version and that release does not
+# exist yet, publishes a release with all of them attached. Pull requests that
+# touch the app build everything without publishing.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: macos-latest
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      create: ${{ steps.meta.outputs.create }}
+      build: ${{ steps.meta.outputs.build }}
+      tag: ${{ steps.meta.outputs.tag }}
+      notes: ${{ steps.meta.outputs.notes }}
     steps:
       - uses: actions/checkout@v4
       - id: meta
         run: |
           version=$(node -p "require('./package.json').version")
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "notes=.github/releases/v$version.md" >> "$GITHUB_OUTPUT"
-          if [ -f ".github/releases/v$version.md" ] && ! gh release view "v$version" >/dev/null 2>&1; then
+          if [ "${{ github.event_name }}" != "pull_request" ] && [ -f ".github/releases/v$version.md" ] && ! gh release view "v$version" >/dev/null 2>&1; then
             echo "create=true" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
           fi
         env:
           GH_TOKEN: ${{ github.token }}
-      - if: steps.meta.outputs.create == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - if: steps.meta.outputs.create == 'true'
-        run: |
-          npm ci
-          npm test
-          npm run build
-          notes="${{ steps.meta.outputs.notes }}"
+
+  mac:
+    needs: meta
+    if: needs.meta.outputs.build == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:mac
+      - run: cp release/*.dmg FreeScript-Mac.dmg
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: FreeScript-Mac.dmg, if-no-files-found: error }
+
+  windows:
+    needs: meta
+    if: needs.meta.outputs.build == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run dist:win
+      - shell: bash
+        run: cp release/*-Windows-Setup.exe FreeScript-Windows.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: FreeScript-Windows.exe, if-no-files-found: error }
+
+  android:
+    needs: meta
+    if: needs.meta.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - name: Build Android app
+        # Maven Central sometimes rate-limits shared CI runners (HTTP 429); wait and retry once.
+        run: npm run dist:android || (sleep 90 && cd android && ./gradlew assembleDebug)
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk FreeScript-Android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: FreeScript-Android.apk, if-no-files-found: error }
+
+  publish:
+    needs: [meta, mac, windows, android]
+    if: needs.meta.outputs.create == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts && npm run build
+      - run: (cd dist && zip -qr "../FreeScript-iPhone-Web-App.zip" .)
+      - uses: actions/download-artifact@v4
+        with: { path: apps, merge-multiple: true }
+      - run: |
+          notes="${{ needs.meta.outputs.notes }}"
           title=$(head -n 1 "$notes" | sed 's/^# *//')
           tail -n +2 "$notes" > release-body.md
-          (cd dist && zip -qr "../FreeScript-iPhone-Web-App.zip" .)
-          npm run dist:mac
-          cp release/*.dmg FreeScript-Mac.dmg
-          gh release create "${{ steps.meta.outputs.tag }}" \
-            FreeScript-Mac.dmg \
+          gh release create "${{ needs.meta.outputs.tag }}" \
+            apps/FreeScript-Windows.exe \
+            apps/FreeScript-Android.apk \
+            apps/FreeScript-Mac.dmg \
             FreeScript-iPhone-Web-App.zip \
             --target "$GITHUB_SHA" \
             --title "$title" \

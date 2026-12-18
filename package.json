@@ -1,6 +1,6 @@
 {
   "name": "freescript",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Free, offline screenwriting for Mac.",
   "main": "electron/main.cjs",
   "scripts": {
@@ -9,7 +9,9 @@
     "build": "vite build --base=./",
     "start": "npm run build && electron .",
     "dist:mac": "npm run build && node scripts/build-mac.mjs",
-    "test:desktop": "npm run build && node tests/desktop.e2e.mjs"
+    "test:desktop": "npm run build && node tests/desktop.e2e.mjs",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:android": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug"
   },
   "repository": {
     "type": "git",
@@ -24,6 +26,11 @@
   },
   "homepage": "https://github.com/taylordrew4u2/FreeScript#readme",
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "@playwright/test": "^1.64.1",
     "electron": "^45.0.0",
     "electron-builder": "^26.18.0",

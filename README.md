@@ -4,7 +4,7 @@
 
 **Your story. Your page.** Write your screenplay. Let FreeScript handle the formatting. A free, offline editor for Mac, with a quiet paper-and-ink workspace, simple keyboard controls, and local autosave.
 
-**[Download for Mac (.dmg)](https://github.com/taylordrew4u2/FreeScript/releases/latest/download/FreeScript-Mac.dmg)** · **[Open on iPhone](https://taylordrew4u2.github.io/FreeScript/)** · **[Watch the demos](https://customtechbuilt4u.com/work/freescript/#project-promotion)** · **[ChatGPT & Claude setup](integrations/README.md)** · **[Brand & press kit](https://github.com/taylordrew4u2/FreeScript/releases/tag/brand-kit-v1)**
+**[Download for Windows](https://github.com/taylordrew4u2/FreeScript/releases/latest/download/FreeScript-Windows.exe)** · **[Download for Android](https://github.com/taylordrew4u2/FreeScript/releases/latest/download/FreeScript-Android.apk)** · **[Download for Mac](https://github.com/taylordrew4u2/FreeScript/releases/latest/download/FreeScript-Mac.dmg)** · **[Open on iPhone](https://taylordrew4u2.github.io/FreeScript/)** · **[Watch the demos](https://customtechbuilt4u.com/work/freescript/#project-promotion)** · **[ChatGPT & Claude setup](integrations/README.md)** · **[Brand & press kit](https://github.com/taylordrew4u2/FreeScript/releases/tag/brand-kit-v1)**
 
 Free desktop software. No account or subscription required for the Mac editor. Your drafts autosave on your Mac.
 

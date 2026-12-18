@@ -1,0 +1,6 @@
+{
+  "appId": "com.freescript.app",
+  "appName": "FreeScript",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#eee8dc" }
+}
