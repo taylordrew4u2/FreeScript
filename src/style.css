@@ -270,7 +270,7 @@ dialog::before{content:"";display:block;width:40px;height:5px;border-radius:3px;
 .modal-eyebrow{display:none}
 dialog h2{font:700 24px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Display",Roboto,system-ui,sans-serif!important;letter-spacing:-.4px!important;margin:0 40px 8px 0}
 dialog p,dialog label,.phone-tips p{font-family:inherit}
-.modal-close{width:36px!important;height:36px!important;border-radius:18px!important;background:#342f2912!important;top:22px!important;right:16px!important}
+.modal-close{width:44px!important;height:44px!important;border-radius:22px!important;background:#342f2912!important;top:18px!important;right:12px!important}
 .export-options{gap:0;border-radius:12px;overflow:hidden;background:#fbf8f2}
 .export-options>button{border:0!important;border-radius:0!important;border-bottom:1px solid #342f2914!important;background:transparent!important;min-height:64px;padding:12px 16px!important}
 .export-options>button:last-child{border-bottom:0!important}
@@ -314,7 +314,7 @@ body,.main,#phone-scenes,.sidebar{background:var(--fs-desk)!important;color:var(
 .phone-add{background:var(--fs-red)!important;color:#fff!important}
 /* Bars. */
 #tab-bar{background:var(--fs-bar)!important;border-top:1px solid var(--fs-line)!important}
-#tab-bar button{color:#8a8884!important}
+#tab-bar button{color:var(--fs-muted)!important}
 #tab-bar button[aria-current="page"]{color:var(--fs-red)!important}
 #format-bar{background:var(--fs-bar)!important;border-color:var(--fs-line)!important}
 #format-bar button{color:var(--fs-ink)!important}
@@ -363,3 +363,6 @@ dialog input,dialog textarea{background:var(--fs-paper)!important;border-color:v
 .delete-doc{color:#6d6a66!important}
 }
 @media (max-width:650px),(pointer:coarse) and (max-height:500px){#import-from-export{display:none!important}}
+/* UI audit fixes: readable sheet captions and reduced motion. */
+@media (max-width:650px),(pointer:coarse) and (max-height:500px){dialog small{color:var(--fs-muted)!important}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important}}
