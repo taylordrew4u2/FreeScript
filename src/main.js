@@ -27,12 +27,13 @@ const btn = (id, label, symbol, cls = '') => `<button id="${id}" class="${cls}" 
 
 document.querySelector('#app').innerHTML = `
   <aside class="sidebar" aria-label="Screenplay navigation">
+    <div class="sheet-head phone-only"><h2>Library</h2><button id="library-done" class="sheet-done">Done</button></div>
     <a class="brand" href="#" aria-label="FreeScript home"><span class="brand-icon">${icon('typewriter', 25)}</span>FreeScript</a>
     <div class="workspace-label">YOUR MANUSCRIPTS</div>
     <button class="project-switch" id="library-toggle" aria-expanded="false"><span class="project-symbol">${icon('file', 20)}</span><span><strong id="project-title"></strong><small>Screenplay</small></span>${icon('down', 16)}</button>
     <div id="library" class="library" hidden></div>
     <button class="new-script" id="new-script">${icon('plus', 17)} New screenplay</button>
-    <button class="new-script" id="paste-script">Paste a script</button><button class="new-script" id="import-script">Import PDF or screenplay</button><div class="sidebar-divider"></div>
+    <button class="new-script" id="paste-script">${icon('file', 17)} Paste a script</button><button class="new-script" id="import-script">${icon('upload', 17)} Import PDF or screenplay</button><div class="sidebar-divider"></div>
     <div class="scene-heading"><span>SCENES <b id="scene-count">0</b></span>${btn('add-scene', 'Add scene', 'plus', 'icon-button')}</div>
     <label class="search-box">${icon('scenes', 16)}<input id="scene-search" type="search" placeholder="Find a scene…" aria-label="Find a scene" /><kbd>⌕</kbd></label>
     <nav id="scene-list" aria-label="Scenes"></nav>
@@ -139,18 +140,20 @@ function renderPhoneScenes() {
   $('#phone-scene-list').innerHTML = scenes.map(({ b, index }, i) => {
     const page = index ? estimatePages({ blocks: blocks.slice(0, index) }) : 1;
     const current = b.id === currentScene;
-    return `<button class="phone-scene${current ? ' current' : ''}" data-scene="${b.id}"${current ? ' aria-current="true"' : ''}><span class="phone-scene-meta"><span>Scene ${i + 1}${current ? ' · last edited' : ''}</span><span>p. ${page}</span></span><strong>${escape(b.text || 'Untitled scene')}</strong><small>${escape(sceneSummary(b.id))}</small></button>`;
+    return `<button class="phone-scene${current ? ' current' : ''}" data-scene="${b.id}"${current ? ' aria-current="true"' : ''}><span class="phone-scene-meta"><span>Scene ${i + 1}${current ? ' · last edited' : ''}</span><span>p. ${page}</span></span><strong>${escape(b.text || 'Untitled scene')}</strong><small>${escape(sceneSummary(b.id, 180))}</small></button>`;
   }).join('') || '<p class="phone-empty">No scenes yet. Tap <strong>+</strong> to add your first scene heading.</p>';
 }
 function showView(view) {
+  const changed = document.body.classList.contains('phone-scenes') !== (view === 'scenes');
   document.body.classList.toggle('phone-scenes', view === 'scenes');
+  if (changed && phone.matches) { document.body.dataset.enter = view; clearTimeout(showView.timer); showView.timer = setTimeout(() => delete document.body.dataset.enter, 320); }
   document.querySelectorAll('#tab-bar [data-tab]').forEach(tab => tab.setAttribute('aria-current', tab.dataset.tab === view ? 'page' : 'false'));
   if (view === 'scenes') { document.activeElement?.blur?.(); renderPhoneScenes(); }
 }
-function sceneSummary(id) {
+function sceneSummary(id, length = 52) {
   const index = doc().blocks.findIndex(b => b.id === id);
   const next = doc().blocks.slice(index + 1).find(b => b.text.trim());
-  return next?.type === 'action' ? next.text.slice(0, 52) : 'A new scene awaits';
+  return next?.type === 'action' ? next.text.slice(0, length) : 'A new scene awaits';
 }
 function renderLibrary() {
   $('#library').innerHTML = docs.map(d => `<div class="library-row"><button class="library-doc ${d.id === activeId ? 'selected' : ''}" data-doc="${d.id}">${icon('file', 15)}<span>${escape(d.title)}</span></button><button class="delete-doc icon-button" data-delete="${d.id}" aria-label="Delete ${escape(d.title)}">${icon('trash', 14)}</button></div>`).join('') + '<button class="import-library" id="import-library">' + icon('upload', 15) + ' Import screenplay</button>';
@@ -290,7 +293,8 @@ $('#phone-scene-list').addEventListener('click', event => {
 });
 $('#back-scenes').onclick = () => showView('scenes');
 $('#phone-undo').onclick = () => { const focused = currentBlock; focusBlock(focused); menuAction('undo'); };
-$('#phone-library').onclick = event => { event.stopPropagation(); document.body.classList.add('show-sidebar'); };
+$('#phone-library').onclick = event => { event.stopPropagation(); renderLibrary(); document.body.classList.add('show-sidebar'); };
+$('#library-done').onclick = () => document.body.classList.remove('show-sidebar');
 $('#phone-add-scene').onclick = () => { showView('write'); $('#add-scene').click(); };
 $('#format-bar').addEventListener('click', event => {
   const button = event.target.closest('[data-type]'); if (!button) return;
@@ -468,3 +472,24 @@ if (!window.freeScript) $('.private-note small').textContent = 'Saved on this de
 if (!window.freeScript && !nativeApp && 'serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
+
+// Swipe in from the left edge of the writing view to go back to the scene list, like a native app.
+let edgeSwipe = null;
+document.addEventListener('touchstart', event => {
+  const touch = event.touches[0];
+  edgeSwipe = phone.matches && !document.body.classList.contains('phone-scenes') && !$('#modal').open && !document.body.classList.contains('show-sidebar') && touch.clientX < 24 ? { x: touch.clientX, y: touch.clientY } : null;
+}, { passive: true });
+document.addEventListener('touchend', event => {
+  if (!edgeSwipe) return;
+  const touch = event.changedTouches[0];
+  if (touch.clientX - edgeSwipe.x > 80 && Math.abs(touch.clientY - edgeSwipe.y) < 60) showView('scenes');
+  edgeSwipe = null;
+}, { passive: true });
+
+// Android back button: close what is open, then go back to the scene list, then leave the app.
+if (nativeApp) import('@capacitor/app').then(({ App }) => App.addListener('backButton', () => {
+  if ($('#modal').open) closeModal();
+  else if (document.body.classList.contains('show-sidebar')) document.body.classList.remove('show-sidebar');
+  else if (phone.matches && !document.body.classList.contains('phone-scenes')) showView('scenes');
+  else App.exitApp();
+})).catch(() => {});
