@@ -294,3 +294,72 @@ dialog::before{background:#ffffff33}
 .modal-close{background:#ffffff14!important}
 .phone-scene{box-shadow:none}
 }
+/* Phone palette: white script pages, black typewriter ink, index cards and a red ribbon accent. */
+@media (max-width:650px),(pointer:coarse) and (max-height:500px){
+:root{--fs-desk:#f2f1ee;--fs-bar:#fbfbf9;--fs-paper:#ffffff;--fs-ink:#161616;--fs-muted:#6e6c68;--fs-line:#e4e2dd;--fs-red:#c0362c;--fs-blue:#dce8f3;--fs-chip:#eeedea}
+body,.main,#phone-scenes,.sidebar{background:var(--fs-desk)!important;color:var(--fs-ink)}
+.topbar{background:var(--fs-bar)!important;border-bottom:1px solid var(--fs-line)!important}
+.title-button,.icon-button,.phone-link,.phone-scenes-head h1,.sheet-head h2,.sheet-done{color:var(--fs-ink)!important}
+.phone-scenes-head p{color:var(--fs-muted)!important}
+.editor-shell,.paper-scroll{background:var(--fs-paper)!important}
+.script-block{color:var(--fs-ink)!important;caret-color:var(--fs-red)!important}
+.script-block.scene{color:var(--fs-ink)!important}
+.script-block:focus{background:#f7f6f3!important}
+.script-block:empty:before{color:#b3b0aa!important}
+/* Scene cards look like index cards. */
+.phone-scene{background:var(--fs-paper)!important;color:var(--fs-ink)!important;border-radius:6px!important;box-shadow:0 1px 2px #00000014,0 2px 8px #0000000a!important;outline-color:var(--fs-red)!important}
+.phone-scene strong{color:var(--fs-ink)!important;padding-bottom:8px;border-bottom:2px solid var(--fs-red)}
+.phone-scene small{color:#3d3b38!important;line-height:24px!important;background:repeating-linear-gradient(transparent 0 23px,var(--fs-blue) 23px 24px)}
+.phone-scene-meta{color:var(--fs-muted)!important}
+.phone-add{background:var(--fs-red)!important;color:#fff!important}
+/* Bars. */
+#tab-bar{background:var(--fs-bar)!important;border-top:1px solid var(--fs-line)!important}
+#tab-bar button{color:#8a8884!important}
+#tab-bar button[aria-current="page"]{color:var(--fs-red)!important}
+#format-bar{background:var(--fs-bar)!important;border-color:var(--fs-line)!important}
+#format-bar button{color:var(--fs-ink)!important}
+#format-bar button[aria-pressed="true"]{background:var(--fs-ink)!important;color:#fff!important}
+/* Scripts menu. */
+.sheet-label{display:block!important;margin:24px 32px 8px;font:600 13px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;letter-spacing:.4px;text-transform:uppercase;color:var(--fs-muted)}
+.sheet-head+.sheet-label{margin-top:8px}
+.sidebar #library,.sidebar .new-script,.help-button{background:var(--fs-paper)!important}
+.library-row,.sidebar .new-script{border-color:var(--fs-line)!important}
+.library-doc,.sidebar .new-script,.help-button{color:var(--fs-ink)!important}
+.sidebar #new-script{margin-top:0!important}
+.sidebar-bottom{margin-top:0!important}
+.row-text{display:flex;flex-direction:column;min-width:0;flex:1;text-align:left}
+.row-text small{display:block!important;font-size:14px;font-weight:400;color:var(--fs-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.library-doc.selected::after{content:none!important}
+.library-doc.selected small{color:var(--fs-red)}
+.library-doc svg,.sidebar .new-script svg,.help-button svg{color:var(--fs-muted)}
+.sidebar #new-script svg{color:var(--fs-red)}
+.delete-doc{color:#a8a5a0!important}
+.delete-doc:active{color:var(--fs-red)!important}
+.sidebar .new-script{min-height:60px!important}
+/* Sheets. */
+dialog{background:var(--fs-desk)!important;color:var(--fs-ink)!important;border-color:var(--fs-line)!important}
+dialog h2{color:var(--fs-ink)!important}
+dialog p,dialog label{color:var(--fs-muted)!important}
+dialog input,dialog textarea{background:var(--fs-paper)!important;border-color:var(--fs-line)!important;color:var(--fs-ink)!important}
+.export-options{background:var(--fs-paper)!important}
+.export-options>button{border-color:var(--fs-line)!important}
+.export-options strong{color:var(--fs-ink)!important}
+.export-options svg{color:var(--fs-red)}
+.modal-actions button{background:var(--fs-chip)!important;color:var(--fs-ink)!important}
+.modal-actions .primary{background:var(--fs-ink)!important;color:#fff!important}
+.modal-actions .danger{background:var(--fs-red)!important;color:#fff!important}
+.help-note{background:var(--fs-paper)!important}
+#toast{background:var(--fs-ink)!important;color:#fff!important}
+}
+@media ((max-width:650px) or ((pointer:coarse) and (max-height:500px))) and (prefers-color-scheme:dark){
+:root{--fs-desk:#121212;--fs-bar:#1a1a1a;--fs-paper:#1e1e1e;--fs-ink:#ecebe8;--fs-muted:#9b9893;--fs-line:#2c2c2c;--fs-red:#e5574c;--fs-blue:#26313b;--fs-chip:#2a2a2a}
+.script-block:focus{background:#ffffff08!important}
+.script-block:empty:before{color:#5c5a57!important}
+.phone-scene small{color:#c9c7c2!important}
+#format-bar button[aria-pressed="true"]{background:var(--fs-ink)!important;color:#121212!important}
+.modal-actions .primary{color:#121212!important}
+#toast{color:#121212!important}
+.phone-scene{box-shadow:none!important}
+.delete-doc{color:#6d6a66!important}
+}
+@media (max-width:650px),(pointer:coarse) and (max-height:500px){#import-from-export{display:none!important}}

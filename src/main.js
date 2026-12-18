@@ -27,17 +27,19 @@ const btn = (id, label, symbol, cls = '') => `<button id="${id}" class="${cls}" 
 
 document.querySelector('#app').innerHTML = `
   <aside class="sidebar" aria-label="Screenplay navigation">
-    <div class="sheet-head phone-only"><h2>Library</h2><button id="library-done" class="sheet-done">Done</button></div>
+    <div class="sheet-head phone-only"><h2>Scripts</h2><button id="library-done" class="sheet-done">Done</button></div>
+    <div class="sheet-label phone-only">Your scripts</div>
     <a class="brand" href="#" aria-label="FreeScript home"><span class="brand-icon">${icon('typewriter', 25)}</span>FreeScript</a>
     <div class="workspace-label">YOUR MANUSCRIPTS</div>
     <button class="project-switch" id="library-toggle" aria-expanded="false"><span class="project-symbol">${icon('file', 20)}</span><span><strong id="project-title"></strong><small>Screenplay</small></span>${icon('down', 16)}</button>
     <div id="library" class="library" hidden></div>
-    <button class="new-script" id="new-script">${icon('plus', 17)} New screenplay</button>
-    <button class="new-script" id="paste-script">${icon('file', 17)} Paste a script</button><button class="new-script" id="import-script">${icon('upload', 17)} Import PDF or screenplay</button><div class="sidebar-divider"></div>
+    <div class="sheet-label phone-only">Start a script</div>
+    <button class="new-script" id="new-script">${icon('plus', 17)} <span class="row-text">New screenplay<small class="phone-only">Start from a blank page</small></span></button>
+    <button class="new-script" id="paste-script">${icon('file', 17)} <span class="row-text">Paste a script<small class="phone-only">Copied text becomes a formatted script</small></span></button><button class="new-script" id="import-script">${icon('upload', 17)} <span class="row-text">Import PDF or screenplay<small class="phone-only">Open a PDF, Fountain or text file</small></span></button><div class="sidebar-divider"></div>
     <div class="scene-heading"><span>SCENES <b id="scene-count">0</b></span>${btn('add-scene', 'Add scene', 'plus', 'icon-button')}</div>
     <label class="search-box">${icon('scenes', 16)}<input id="scene-search" type="search" placeholder="Find a scene…" aria-label="Find a scene" /><kbd>⌕</kbd></label>
     <nav id="scene-list" aria-label="Scenes"></nav>
-    <div class="sidebar-bottom"><div class="private-note"><span class="status-dot"></span><span>Just you and your story.<small>Saved on this Mac. Always yours.</small></span></div><button id="help" class="help-button">${icon('help', 18)} A little help <span>⌘ /</span></button></div>
+    <div class="sheet-label phone-only">Help</div><div class="sidebar-bottom"><div class="private-note"><span class="status-dot"></span><span>Just you and your story.<small>Saved on this Mac. Always yours.</small></span></div><button id="help" class="help-button">${icon('help', 18)} A little help <span>⌘ /</span></button></div>
   </aside>
   <main class="main">
     <header class="topbar"><div class="breadcrumb">${btn('mobile-menu', 'Toggle sidebar', 'menu', 'icon-button')}${btn('back-scenes', 'Back to scenes', 'back', 'icon-button phone-only')}<span>My workspace</span>${icon('chevron', 13)}<button id="rename" class="title-button"></button><span class="draft-badge">DRAFT</span></div><div class="top-actions">${btn('phone-undo', 'Undo', 'undo', 'icon-button phone-only')}<span id="save-status" role="status">${icon('check', 14)} All changes saved</span><button id="export" class="export-button">${icon('download', 16)} Export ${icon('down', 13)}</button></div></header>
@@ -47,7 +49,7 @@ document.querySelector('#app').innerHTML = `
       <footer class="editor-footer"><span><span class="status-dot"></span><span id="draft-status">First draft</span></span><div><span id="word-count"></span><span class="footer-dot">·</span><span id="page-count"></span><span class="footer-dot">·</span><span id="runtime"></span></div><span class="keyboard-hint"><kbd>Enter</kbd> next element <kbd>Tab</kbd> change format</span></footer>
     </section>
     <section id="phone-scenes" aria-label="Scenes">
-      <header class="phone-scenes-head"><div class="phone-scenes-row"><button id="phone-library" class="phone-link">${icon('menu', 20)} Library</button>${btn('phone-add-scene', 'Add scene', 'plus', 'phone-add')}</div><h1 id="phone-title"></h1><p id="phone-stats"></p></header>
+      <header class="phone-scenes-head"><div class="phone-scenes-row"><button id="phone-library" class="phone-link">${icon('file', 20)} All scripts</button>${btn('phone-add-scene', 'Add scene', 'plus', 'phone-add')}</div><h1 id="phone-title"></h1><p id="phone-stats"></p></header>
       <div id="phone-scene-list" class="phone-scene-list"></div>
     </section>
     <nav id="format-bar" aria-label="Element type">${TYPES.map(t => `<button type="button" data-type="${t}" class="${EXTRA_TYPES.includes(t) ? 'extra' : ''}">${SHORT_LABELS[t]}</button>`).join('')}<button type="button" id="format-more" class="format-more" aria-label="More formats" aria-expanded="false">${icon('up', 20)}</button></nav>
@@ -156,7 +158,7 @@ function sceneSummary(id, length = 52) {
   return next?.type === 'action' ? next.text.slice(0, length) : 'A new scene awaits';
 }
 function renderLibrary() {
-  $('#library').innerHTML = docs.map(d => `<div class="library-row"><button class="library-doc ${d.id === activeId ? 'selected' : ''}" data-doc="${d.id}">${icon('file', 15)}<span>${escape(d.title)}</span></button><button class="delete-doc icon-button" data-delete="${d.id}" aria-label="Delete ${escape(d.title)}">${icon('trash', 14)}</button></div>`).join('') + '<button class="import-library" id="import-library">' + icon('upload', 15) + ' Import screenplay</button>';
+  $('#library').innerHTML = docs.map(d => { const n = d.blocks.filter(b => b.type === 'scene').length; return `<div class="library-row"><button class="library-doc ${d.id === activeId ? 'selected' : ''}" data-doc="${d.id}"${d.id === activeId ? ' aria-current="true"' : ''}>${icon('file', 15)}<span class="row-text">${escape(d.title)}<small class="phone-only">${d.id === activeId ? 'Open now · ' : ''}${n} ${n === 1 ? 'scene' : 'scenes'}</small></span></button><button class="delete-doc icon-button" data-delete="${d.id}" aria-label="Delete ${escape(d.title)}">${icon('trash', 14)}</button></div>`; }).join('') + '<button class="import-library" id="import-library">' + icon('upload', 15) + ' Import screenplay</button>';
 }
 function focusBlock(id, end = true) {
   const el = editor.querySelector(`[data-id="${id}"]`);
@@ -406,7 +408,7 @@ let zoom = 100;
 $('#zoom').onclick = () => { zoom = zoom === 100 ? 115 : zoom === 115 ? 85 : 100; $('#zoom').innerHTML = `${zoom}% ${icon('down', 12)}`; $('#paper').style.zoom = zoom / 100; };
 function help() {
   if (phone.matches) {
-    openModal(`<div class="modal-eyebrow">A LITTLE HELP</div><h2>Stay in the story.</h2><div class="phone-tips"><p><strong>Return</strong> starts the next element. After a character name comes dialogue, after dialogue comes action.</p><p><strong>Scenes</strong> shows every scene as a card. Tap one to start writing there.</p><p><strong>Tap a format button</strong> (Scene, Action, Name, Line) to change the line you are on. The arrow shows Paren and Transition.</p><p><strong>Library</strong> on the Scenes tab switches screenplays, pastes a script or imports a file.</p><p><strong>Tap the title</strong> to rename your screenplay and set the author.</p><p><strong>Export</strong> saves a PDF, a Fountain file or a backup to Files or another app.</p></div><div class="help-note"><strong>Your words belong to you.</strong><p>Scripts save on this iPhone, inside this app. Export a backup now and then to keep an extra copy.</p></div><div class="modal-actions"><button class="primary" data-close>Back to writing</button></div>`);
+    openModal(`<div class="modal-eyebrow">A LITTLE HELP</div><h2>Stay in the story.</h2><div class="phone-tips"><p><strong>Return</strong> starts the next element. After a character name comes dialogue, after dialogue comes action.</p><p><strong>Scenes</strong> shows every scene as a card. Tap one to start writing there.</p><p><strong>Tap a format button</strong> (Scene, Action, Name, Line) to change the line you are on. The arrow shows Paren and Transition.</p><p><strong>All scripts</strong> on the Scenes tab switches screenplays, starts a new one, pastes a script or opens a file.</p><p><strong>Tap the title</strong> to rename your screenplay and set the author.</p><p><strong>Export</strong> saves a PDF, a Fountain file or a backup to Files or another app.</p></div><div class="help-note"><strong>Your words belong to you.</strong><p>Scripts save on this device, inside this app. Export a backup now and then to keep an extra copy.</p></div><div class="modal-actions"><button class="primary" data-close>Back to writing</button></div>`);
     return;
   }
   openModal(`<div class="modal-eyebrow">A LITTLE HELP</div><h2>Stay in the story.</h2><p>FreeScript handles the formatting. You bring the words.</p><div class="shortcuts"><span>Next screenplay element</span><kbd>Enter</kbd><span>Change element type</span><kbd>Tab / Shift Tab</kbd><span>New line within an element</span><kbd>Shift Enter</kbd><span>New screenplay</span><kbd>⌘ N</kbd><span>Import screenplay</span><kbd>⌘ O</kbd><span>Export / save a backup</span><kbd>⌘ S</kbd><span>Export PDF</span><kbd>⌘ P</kbd><span>Focus mode</span><kbd>⌘ Shift F</kbd></div><div class="help-note"><strong>Your words belong to you.</strong><p>Scripts autosave on this Mac. Export backups regularly to keep an extra copy. FreeScript works offline, with no account or subscription.</p><p>Page counts are estimates. PDF export creates the final pagination. Paste a script or import a text-based PDF to keep editing. Scanned PDFs need text recognition first. Automatic formatting may need adjustments. Fountain import supports common screenplay elements; advanced Fountain markup is preserved as plain text or skipped for notes and sections.</p></div><div class="modal-actions"><button class="primary" data-close>Back to writing</button></div>`);
