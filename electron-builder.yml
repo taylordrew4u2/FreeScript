@@ -33,3 +33,17 @@ dmg:
       type: link
       path: /Applications
 artifactName: '${productName}-${version}-Mac-${arch}.${ext}'
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: FreeScript
+  runAfterFinish: true
+  artifactName: '${productName}-${version}-Windows-Setup.${ext}'

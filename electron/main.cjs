@@ -34,17 +34,17 @@ ipcMain.handle('export-pdf', async (event, title) => {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'FreeScript', submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'services' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
+    ...(process.platform === 'darwin' ? [{ label: 'FreeScript', submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'services' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] }] : []),
     { label: 'File', submenu: [
       { label: 'New Screenplay', accelerator: 'CmdOrCtrl+N', click: () => send('new') },
       { label: 'Import Screenplay…', accelerator: 'CmdOrCtrl+O', click: () => send('open') },
       { label: 'Export / Save Backup…', accelerator: 'CmdOrCtrl+S', click: () => send('save') },
       { label: 'Export PDF…', accelerator: 'CmdOrCtrl+P', click: () => send('pdf') },
-      { type: 'separator' }, { role: 'close' },
+      { type: 'separator' }, process.platform === 'darwin' ? { role: 'close' } : { role: 'quit' },
     ] },
     { label: 'Edit', submenu: [{ label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: () => send('undo') }, { label: 'Redo', accelerator: 'CmdOrCtrl+Shift+Z', click: () => send('redo') }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: [{ label: 'Focus Mode', accelerator: 'CmdOrCtrl+Shift+F', click: () => send('focus') }, { type: 'separator' }, { role: 'togglefullscreen' }] },
-    { role: 'windowMenu' },
+    ...(process.platform === 'darwin' ? [{ role: 'windowMenu' }] : []),
     { label: 'Help', submenu: [{ label: 'Writing with FreeScript', accelerator: 'CmdOrCtrl+/', click: () => send('help') }] },
   ]));
   createWindow();

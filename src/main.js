@@ -1,6 +1,10 @@
 import './style.css';
 import { TYPES, LABELS, block, createDocument, nextType, wordCount, estimatePages, toFountain, fromFountain, lineCount, validateDocument } from './document.js';
 import { icon } from './icons.js';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+const nativeApp = Capacitor.isNativePlatform();
+const NativePrint = registerPlugin('FreeScriptPrint');
 
 const STORAGE_KEY = 'freescript.library.v1';
 const SHORT_LABELS = { scene: 'Scene', action: 'Action', character: 'Name', dialogue: 'Line', parenthetical: '(Paren)', transition: 'Transition' };
@@ -344,9 +348,16 @@ function exportDialog() {
   $('#import-from-export').onclick = () => $('#file-input').click();
 }
 $('#export').onclick = exportDialog;
+async function shareFile(content, filename) {
+  const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
+  const { uri } = await Filesystem.writeFile({ path: filename, data: content, directory: Directory.Cache, encoding: Encoding.UTF8 });
+  await Share.share({ title: filename, files: [uri] });
+}
 function download(content, extension, type) {
+  const filename = `${doc().title.replace(/[^a-z0-9 _-]/gi, '').trim() || 'screenplay'}.${extension}`;
+  if (nativeApp) { shareFile(content, filename).catch(error => { if (!/cancel/i.test(error?.message || '')) toast('Could not share the file. Please try again.'); }); return; }
   const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement('a'); link.href = url; link.download = `${doc().title.replace(/[^a-z0-9 _-]/gi, '').trim() || 'screenplay'}.${extension}`;
+  const link = document.createElement('a'); link.href = url; link.download = filename;
   link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 async function printScript() {
@@ -357,6 +368,9 @@ async function printScript() {
   document.body.append(page);
   if (window.freeScript) {
     try { const result = await window.freeScript.exportPDF(doc().title); if (result) toast('PDF saved. Your story is ready to share.'); }
+    catch { toast('PDF export failed. Please try again.'); }
+  } else if (nativeApp) {
+    try { await NativePrint.print({ name: doc().title || 'Screenplay' }); }
     catch { toast('PDF export failed. Please try again.'); }
   } else window.print();
 }
@@ -451,6 +465,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) persi
 renderDocument(); persist();
 showView(phone.matches ? 'scenes' : 'write');
 if (!window.freeScript) $('.private-note small').textContent = 'Saved on this device. Always yours.';
-if (!window.freeScript && 'serviceWorker' in navigator && location.protocol === 'https:') {
+if (!window.freeScript && !nativeApp && 'serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
